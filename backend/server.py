@@ -398,7 +398,12 @@ async def initialize_sample_data():
     companies = [
         {"id": str(uuid.uuid4()), "name": "Express Voyages", "phone": "677000001", "email": "contact@express.cm"},
         {"id": str(uuid.uuid4()), "name": "Touristique Express", "phone": "677000002", "email": "info@touristique.cm"},
-        {"id": str(uuid.uuid4()), "name": "Binam Voyages", "phone": "677000003", "email": "binam@voyages.cm"}
+        {"id": str(uuid.uuid4()), "name": "Binam Voyages", "phone": "677000003", "email": "binam@voyages.cm"},
+        {"id": str(uuid.uuid4()), "name": "Guarantee Express", "phone": "677000004", "email": "contact@guarantee.cm"},
+        {"id": str(uuid.uuid4()), "name": "Central Voyages", "phone": "677000005", "email": "info@central.cm"},
+        {"id": str(uuid.uuid4()), "name": "Musango Transport", "phone": "677000006", "email": "musango@transport.cm"},
+        {"id": str(uuid.uuid4()), "name": "Finexs Cameroun", "phone": "677000007", "email": "finexs@cm.com"},
+        {"id": str(uuid.uuid4()), "name": "Bamenda Express", "phone": "677000008", "email": "bamenda@express.cm"}
     ]
     
     for company in companies:
@@ -407,59 +412,103 @@ async def initialize_sample_data():
             company["created_at"] = datetime.utcnow()
             await db.companies.insert_one(company)
     
-    # Create sample routes
-    sample_routes = [
-        {
-            "id": str(uuid.uuid4()),
-            "company_id": companies[0]["id"],
-            "company_name": companies[0]["name"],
-            "origin": "Yaoundé",
-            "destination": "Douala", 
-            "departure_time": "08:00",
-            "arrival_time": "12:00",
-            "price": 4500,
-            "available_seats": 45,
-            "total_seats": 50,
-            "bus_type": "VIP",
-            "amenities": ["Climatisation", "WiFi", "Toilettes"]
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "company_id": companies[1]["id"],
-            "company_name": companies[1]["name"],
-            "origin": "Douala",
-            "destination": "Bafoussam",
-            "departure_time": "15:00",
-            "arrival_time": "19:00",
-            "price": 3500,
-            "available_seats": 30,
-            "total_seats": 35,
-            "bus_type": "Standard",
-            "amenities": ["Climatisation"]
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "company_id": companies[2]["id"],
-            "company_name": companies[2]["name"],
-            "origin": "Yaoundé",
-            "destination": "Bertoua",
-            "departure_time": "06:30",
-            "arrival_time": "12:30",
-            "price": 5000,
-            "available_seats": 25,
-            "total_seats": 30,
-            "bus_type": "VIP",
-            "amenities": ["Climatisation", "WiFi", "Collation"]
-        }
+    # Extended routes covering all major Cameroonian cities
+    extended_routes = [
+        # Routes Centre - Littoral
+        {"company_idx": 0, "origin": "Yaoundé", "destination": "Douala", "departure": "08:00", "arrival": "12:00", "price": 4500, "type": "VIP"},
+        {"company_idx": 1, "origin": "Douala", "destination": "Yaoundé", "departure": "14:00", "arrival": "18:00", "price": 4500, "type": "VIP"},
+        {"company_idx": 2, "origin": "Yaoundé", "destination": "Édéa", "departure": "09:00", "arrival": "12:00", "price": 3000, "type": "Standard"},
+        {"company_idx": 0, "origin": "Douala", "destination": "Nkongsamba", "departure": "07:30", "arrival": "09:30", "price": 2000, "type": "Standard"},
+        
+        # Routes Centre - Est  
+        {"company_idx": 2, "origin": "Yaoundé", "destination": "Bertoua", "departure": "06:30", "arrival": "12:30", "price": 5000, "type": "VIP"},
+        {"company_idx": 3, "origin": "Bertoua", "destination": "Yaoundé", "departure": "13:00", "arrival": "19:00", "price": 5000, "type": "VIP"},
+        {"company_idx": 1, "origin": "Yaoundé", "destination": "Abong-Mbang", "departure": "08:00", "arrival": "13:00", "price": 4000, "type": "Standard"},
+        {"company_idx": 2, "origin": "Bertoua", "destination": "Batouri", "departure": "10:00", "arrival": "13:00", "price": 3000, "type": "Standard"},
+        
+        # Routes Ouest
+        {"company_idx": 1, "origin": "Douala", "destination": "Bafoussam", "departure": "15:00", "arrival": "19:00", "price": 3500, "type": "Standard"},
+        {"company_idx": 4, "origin": "Bafoussam", "destination": "Douala", "departure": "06:00", "arrival": "10:00", "price": 3500, "type": "Standard"},
+        {"company_idx": 3, "origin": "Yaoundé", "destination": "Bafoussam", "departure": "07:00", "arrival": "12:00", "price": 4000, "type": "VIP"},
+        {"company_idx": 0, "origin": "Bafoussam", "destination": "Dschang", "departure": "14:00", "arrival": "15:30", "price": 1500, "type": "Standard"},
+        {"company_idx": 2, "origin": "Dschang", "destination": "Mbouda", "departure": "08:00", "arrival": "09:30", "price": 1200, "type": "Standard"},
+        {"company_idx": 1, "origin": "Bafoussam", "destination": "Foumban", "departure": "09:00", "arrival": "11:00", "price": 2000, "type": "Standard"},
+        
+        # Routes Nord-Ouest
+        {"company_idx": 7, "origin": "Douala", "destination": "Bamenda", "departure": "06:00", "arrival": "12:00", "price": 4000, "type": "VIP"},
+        {"company_idx": 4, "origin": "Bamenda", "destination": "Douala", "departure": "13:00", "arrival": "19:00", "price": 4000, "type": "VIP"},
+        {"company_idx": 7, "origin": "Yaoundé", "destination": "Bamenda", "departure": "05:30", "arrival": "12:30", "price": 5500, "type": "VIP"},
+        {"company_idx": 3, "origin": "Bamenda", "destination": "Kumbo", "departure": "08:00", "arrival": "10:00", "price": 1800, "type": "Standard"},
+        {"company_idx": 7, "origin": "Bamenda", "destination": "Wum", "departure": "11:00", "arrival": "13:30", "price": 2200, "type": "Standard"},
+        
+        # Routes Nord et Extrême-Nord
+        {"company_idx": 4, "origin": "Yaoundé", "destination": "Garoua", "departure": "17:00", "arrival": "07:00", "price": 8500, "type": "Couchettes"},
+        {"company_idx": 5, "origin": "Garoua", "destination": "Yaoundé", "departure": "18:00", "arrival": "08:00", "price": 8500, "type": "Couchettes"},
+        {"company_idx": 3, "origin": "Garoua", "destination": "Maroua", "departure": "08:00", "arrival": "12:00", "price": 3000, "type": "VIP"},
+        {"company_idx": 4, "origin": "Maroua", "destination": "Garoua", "departure": "14:00", "arrival": "18:00", "price": 3000, "type": "VIP"},
+        {"company_idx": 5, "origin": "Ngaoundéré", "destination": "Garoua", "departure": "10:00", "arrival": "15:00", "price": 4000, "type": "Standard"},
+        {"company_idx": 6, "origin": "Maroua", "destination": "Kousséri", "departure": "07:00", "arrival": "10:00", "price": 2500, "type": "Standard"},
+        
+        # Routes Sud
+        {"company_idx": 1, "origin": "Yaoundé", "destination": "Ebolowa", "departure": "10:00", "arrival": "13:00", "price": 3000, "type": "Standard"},
+        {"company_idx": 2, "origin": "Ebolowa", "destination": "Yaoundé", "departure": "06:00", "arrival": "09:00", "price": 3000, "type": "Standard"},
+        {"company_idx": 0, "origin": "Douala", "destination": "Kribi", "departure": "08:00", "arrival": "11:00", "price": 3500, "type": "VIP"},
+        {"company_idx": 3, "origin": "Kribi", "destination": "Douala", "departure": "15:00", "arrival": "18:00", "price": 3500, "type": "VIP"},
+        {"company_idx": 1, "origin": "Ebolowa", "destination": "Sangmélima", "departure": "09:00", "arrival": "11:30", "price": 2000, "type": "Standard"},
+        
+        # Routes Sud-Ouest
+        {"company_idx": 2, "origin": "Douala", "destination": "Buéa", "departure": "07:00", "arrival": "08:30", "price": 2000, "type": "Standard"},
+        {"company_idx": 0, "origin": "Buéa", "destination": "Douala", "departure": "17:00", "arrival": "18:30", "price": 2000, "type": "Standard"},
+        {"company_idx": 1, "origin": "Douala", "destination": "Limbé", "departure": "08:30", "arrival": "10:00", "price": 2200, "type": "Standard"},
+        {"company_idx": 3, "origin": "Douala", "destination": "Kumba", "departure": "12:00", "arrival": "15:00", "price": 2800, "type": "Standard"},
+        {"company_idx": 2, "origin": "Kumba", "destination": "Mamfé", "departure": "09:00", "arrival": "12:00", "price": 2500, "type": "Standard"},
+        
+        # Routes interrégionales supplémentaires
+        {"company_idx": 4, "origin": "Bafoussam", "destination": "Bamenda", "departure": "11:00", "arrival": "13:30", "price": 2200, "type": "Standard"},
+        {"company_idx": 5, "origin": "Bertoua", "destination": "Ngaoundéré", "departure": "05:00", "arrival": "12:00", "price": 5500, "type": "VIP"},
+        {"company_idx": 6, "origin": "Ebolowa", "destination": "Kribi", "departure": "08:00", "arrival": "11:30", "price": 3000, "type": "Standard"},
     ]
     
+    # Convert routes with proper data
+    sample_routes = []
+    for route_data in extended_routes:
+        amenities = ["Climatisation"]
+        if route_data["type"] == "VIP":
+            amenities.extend(["WiFi", "Toilettes", "Collation"])
+        elif route_data["type"] == "Couchettes":
+            amenities.extend(["Couchettes", "WiFi", "Toilettes", "Repas"])
+        
+        route = {
+            "id": str(uuid.uuid4()),
+            "company_id": companies[route_data["company_idx"]]["id"],
+            "company_name": companies[route_data["company_idx"]]["name"],
+            "origin": route_data["origin"],
+            "destination": route_data["destination"],
+            "departure_time": route_data["departure"],
+            "arrival_time": route_data["arrival"],
+            "price": route_data["price"],
+            "available_seats": 35 if route_data["type"] == "Standard" else 25,
+            "total_seats": 40 if route_data["type"] == "Standard" else 30,
+            "bus_type": route_data["type"],
+            "amenities": amenities,
+            "created_at": datetime.utcnow()
+        }
+        sample_routes.append(route)
+    
+    # Insert routes
     for route in sample_routes:
-        existing = await db.routes.find_one({"origin": route["origin"], "destination": route["destination"], "departure_time": route["departure_time"]})
+        existing = await db.routes.find_one({
+            "origin": route["origin"], 
+            "destination": route["destination"], 
+            "departure_time": route["departure_time"],
+            "company_name": route["company_name"]
+        })
         if not existing:
-            route["created_at"] = datetime.utcnow()
             await db.routes.insert_one(route)
     
-    return {"message": "Données d'exemple créées avec succès"}
+    return {
+        "message": f"Données d'exemple créées avec succès: {len(companies)} compagnies et {len(sample_routes)} trajets"
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
