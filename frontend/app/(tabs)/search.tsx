@@ -230,7 +230,7 @@ export default function SearchScreen() {
         </View>
 
         {/* Map */}
-        {showMap && origin && destination && (
+        {showMap && origin && destination && distance && (
           <View style={styles.mapContainer}>
             <View style={styles.mapHeader}>
               <Text style={styles.mapTitle}>Aperçu du trajet</Text>
@@ -238,12 +238,15 @@ export default function SearchScreen() {
                 <Ionicons name="close-circle-outline" size={24} color="#666" />
               </TouchableOpacity>
             </View>
-            <MapComponent 
-              origin={origin}
-              destination={destination}
-              showRoute={true}
-              height={200}
-            />
+            <View style={styles.mapPlaceholder}>
+              <Ionicons name="map-outline" size={40} color="#2E86AB" />
+              <Text style={styles.mapPlaceholderText}>
+                {origin} → {destination}
+              </Text>
+              <Text style={styles.mapDistanceText}>
+                Distance: ~{distance} km
+              </Text>
+            </View>
           </View>
         )}
 
