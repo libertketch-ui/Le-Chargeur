@@ -380,7 +380,9 @@ async def create_company(name: str, phone: str, email: str):
     }
     
     await db.companies.insert_one(company_doc)
-    return company_doc
+    # Remove _id field and return serialized document
+    company_doc.pop("_id", None)
+    return serialize_doc(company_doc)
 
 # Initialize sample data
 @api_router.post("/init-data")
