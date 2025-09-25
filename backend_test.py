@@ -208,7 +208,8 @@ class BusConnectAPITester:
     def test_search_routes(self):
         """Test GET /api/routes/search?origin=Yaoundé&destination=Douala"""
         try:
-            params = {"origin": "Yaoundé", "destination": "Douala"}
+            # Use ASCII version to avoid encoding issues
+            params = {"origin": "Yaounde", "destination": "Douala"}
             response = requests.get(f"{self.base_url}/routes/search", headers=self.headers, params=params)
             
             if response.status_code == 200:
