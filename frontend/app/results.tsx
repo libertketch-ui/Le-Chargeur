@@ -11,7 +11,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { getDistanceBetweenCities } from '../data/cameroonCities';
-import MapComponent from '../components/MapComponent';
 
 interface Route {
   id: string;
