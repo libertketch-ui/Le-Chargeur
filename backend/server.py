@@ -277,8 +277,9 @@ async def create_route(route_data: RouteCreate):
     }
     
     await db.routes.insert_one(route_doc)
-    route_doc["id"] = route_id
-    return route_doc
+    # Remove _id field and return serialized document
+    route_doc.pop("_id", None)
+    return serialize_doc(route_doc)
 
 # Booking Management
 @api_router.post("/bookings")
