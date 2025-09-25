@@ -14,7 +14,6 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 import Constants from 'expo-constants';
 import { CITY_NAMES, CITIES_BY_REGION, getDistanceBetweenCities } from '../../data/cameroonCities';
-import MapComponent from '../../components/MapComponent';
 
 const API_URL = Constants.expoConfig?.extra?.apiUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
 
