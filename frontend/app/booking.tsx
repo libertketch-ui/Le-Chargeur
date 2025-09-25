@@ -32,6 +32,73 @@ interface Route {
   amenities: string[];
 }
 
+interface BaggageOption {
+  id: string;
+  type: 'carry_on' | 'checked' | 'extra' | 'bicycle' | 'sports';
+  name: string;
+  description: string;
+  price: number;
+  included: boolean;
+  icon: string;
+  weight_limit?: string;
+  dimensions?: string;
+}
+
+const BAGGAGE_OPTIONS: BaggageOption[] = [
+  {
+    id: 'carry_on',
+    type: 'carry_on',
+    name: 'Bagage à main',
+    description: 'Petit sac à garder avec vous (gratuit)',
+    price: 0,
+    included: true,
+    icon: 'bag-outline',
+    weight_limit: '8 kg max',
+    dimensions: '42x32x25 cm'
+  },
+  {
+    id: 'checked',
+    type: 'checked',
+    name: 'Bagage soute',
+    description: 'Valise standard incluse dans le prix',
+    price: 0,
+    included: true,
+    icon: 'briefcase-outline',
+    weight_limit: '20 kg max',
+    dimensions: '80x60x40 cm'
+  },
+  {
+    id: 'extra_bag',
+    type: 'extra',
+    name: 'Bagage supplémentaire',
+    description: 'Deuxième valise ou sac de voyage',
+    price: 2500,
+    included: false,
+    icon: 'duplicate-outline',
+    weight_limit: '20 kg max'
+  },
+  {
+    id: 'bicycle',
+    type: 'bicycle',
+    name: 'Transport vélo',
+    description: 'Espace sécurisé pour votre vélo',
+    price: 3000,
+    included: false,
+    icon: 'bicycle-outline',
+    dimensions: 'Vélo standard'
+  },
+  {
+    id: 'sports',
+    type: 'sports',
+    name: 'Équipement sportif',
+    description: 'Planches de surf, skis, matériel sportif',
+    price: 4000,
+    included: false,
+    icon: 'football-outline',
+    weight_limit: '25 kg max'
+  }
+];
+
 export default function BookingScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -40,6 +107,11 @@ export default function BookingScreen() {
   const [passengerName, setPassengerName] = useState('');
   const [passengerPhone, setPassengerPhone] = useState('');
   const [numberOfSeats, setNumberOfSeats] = useState(1);
+  const [selectedBaggage, setSelectedBaggage] = useState<string[]>(['carry_on', 'checked']);
+  const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
+  const [promoCode, setPromoCode] = useState('');
+  const [promoDiscount, setPromoDiscount] = useState(0);
+  const [carbonOffset, setCarbonOffset] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -59,6 +131,55 @@ export default function BookingScreen() {
       }
     }
   }, [params.routeData, user]);
+
+  const toggleBaggage = (baggageId: string) => {
+    const baggage = BAGGAGE_OPTIONS.find(b => b.id === baggageId);
+    if (!baggage || baggage.included) return; // Can't remove included items
+
+    setSelectedBaggage(prev => 
+      prev.includes(baggageId) 
+        ? prev.filter(id => id !== baggageId)
+        : [...prev, baggageId]
+    );
+  };
+
+  const calculateBaggagePrice = () => {
+    return selectedBaggage.reduce((total, baggageId) => {
+      const baggage = BAGGAGE_OPTIONS.find(b => b.id === baggageId);
+      return total + (baggage?.price || 0);
+    }, 0);
+  };
+
+  const applyPromoCode = () => {
+    // Simple promo code logic
+    const promoCodes: { [key: string]: number } = {
+      'BIENVENUE20': 0.20,
+      'WEEKEND15': 0.15,
+      'ETUDIANT10': 0.10,
+      'FIDELITE': 1000, // Fixed amount
+    };
+
+    const discount = promoCodes[promoCode.toUpperCase()];
+    if (discount) {
+      if (discount < 1) {
+        // Percentage discount
+        setPromoDiscount(totalPrice * discount);
+      } else {
+        // Fixed amount discount
+        setPromoDiscount(Math.min(discount, totalPrice));
+      }
+      Alert.alert('Code appliqué !', `Réduction de ${discount < 1 ? (discount * 100) + '%' : discount + ' FCFA'} appliquée`);
+    } else {
+      Alert.alert('Code invalide', 'Ce code promo n\'existe pas ou a expiré');
+      setPromoDiscount(0);
+    }
+  };
+
+  const basePrice = route ? route.price * numberOfSeats : 0;
+  const baggagePrice = calculateBaggagePrice();
+  const carbonOffsetPrice = carbonOffset ? 500 : 0; // 500 FCFA for carbon offset
+  const subtotal = basePrice + baggagePrice + carbonOffsetPrice;
+  const totalPrice = subtotal - promoDiscount;
 
   const handleBooking = async () => {
     if (!token || !user) {
@@ -88,7 +209,12 @@ export default function BookingScreen() {
         route_id: route.id,
         passenger_name: passengerName.trim(),
         passenger_phone: passengerPhone.trim(),
-        number_of_seats: numberOfSeats
+        number_of_seats: numberOfSeats,
+        selected_baggage: selectedBaggage,
+        selected_seat: selectedSeat,
+        promo_code: promoCode,
+        carbon_offset: carbonOffset,
+        total_price: totalPrice
       }, {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -99,10 +225,10 @@ export default function BookingScreen() {
       
       Alert.alert(
         'Réservation confirmée!',
-        `Votre billet a été créé avec succès.\nRéférence: ${booking.booking_reference}`,
+        `Votre billet a été créé avec succès.\nRéférence: ${booking.booking_reference}\nTotal payé: ${totalPrice.toLocaleString()} FCFA`,
         [
           {
-            text: 'Voir mes billets',
+            text: 'Voir mon billet',
             onPress: () => router.replace('/(tabs)/bookings')
           }
         ]
@@ -115,8 +241,6 @@ export default function BookingScreen() {
       setLoading(false);
     }
   };
-
-  const totalPrice = route ? route.price * numberOfSeats : 0;
 
   if (!route) {
     return (
@@ -158,8 +282,13 @@ export default function BookingScreen() {
               </View>
             </View>
 
-            <View style={styles.routePrice}>
-              <Text style={styles.priceText}>{route.price.toLocaleString()} FCFA par personne</Text>
+            <View style={styles.routeAmenities}>
+              {route.amenities.slice(0, 3).map((amenity, index) => (
+                <View key={index} style={styles.amenityItem}>
+                  <Ionicons name="checkmark-circle" size={12} color="#4CAF50" />
+                  <Text style={styles.amenityText}>{amenity}</Text>
+                </View>
+              ))}
             </View>
           </View>
 
@@ -214,19 +343,143 @@ export default function BookingScreen() {
             </View>
           </View>
 
+          {/* Baggage Selection */}
+          <View style={styles.formCard}>
+            <Text style={styles.sectionTitle}>Gestion des bagages</Text>
+            <Text style={styles.baggageNote}>
+              Chaque billet inclut 1 bagage à main et 1 bagage soute gratuits
+            </Text>
+            
+            {BAGGAGE_OPTIONS.map((baggage) => (
+              <TouchableOpacity
+                key={baggage.id}
+                style={[
+                  styles.baggageItem,
+                  selectedBaggage.includes(baggage.id) && styles.selectedBaggage,
+                  baggage.included && styles.includedBaggage
+                ]}
+                onPress={() => toggleBaggage(baggage.id)}
+                disabled={baggage.included}
+              >
+                <View style={styles.baggageLeft}>
+                  <Ionicons 
+                    name={baggage.icon as any} 
+                    size={24} 
+                    color={selectedBaggage.includes(baggage.id) ? "#2E86AB" : "#666"} 
+                  />
+                  <View style={styles.baggageInfo}>
+                    <Text style={styles.baggageName}>{baggage.name}</Text>
+                    <Text style={styles.baggageDesc}>{baggage.description}</Text>
+                    {baggage.weight_limit && (
+                      <Text style={styles.baggageDetails}>
+                        {baggage.weight_limit} {baggage.dimensions ? `• ${baggage.dimensions}` : ''}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <View style={styles.baggageRight}>
+                  <Text style={styles.baggagePrice}>
+                    {baggage.price === 0 ? 'Gratuit' : `${baggage.price.toLocaleString()} FCFA`}
+                  </Text>
+                  {baggage.included ? (
+                    <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+                  ) : (
+                    <View style={[
+                      styles.checkbox,
+                      selectedBaggage.includes(baggage.id) && styles.checkedBox
+                    ]}>
+                      {selectedBaggage.includes(baggage.id) && (
+                        <Ionicons name="checkmark" size={16} color="white" />
+                      )}
+                    </View>
+                  )}
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Promo Code */}
+          <View style={styles.formCard}>
+            <Text style={styles.sectionTitle}>Code promo</Text>
+            <View style={styles.promoSection}>
+              <View style={styles.inputContainer}>
+                <Ionicons name="pricetag-outline" size={20} color="#666" />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Entrez votre code"
+                  value={promoCode}
+                  onChangeText={setPromoCode}
+                  autoCapitalize="characters"
+                />
+              </View>
+              <TouchableOpacity style={styles.applyButton} onPress={applyPromoCode}>
+                <Text style={styles.applyButtonText}>Appliquer</Text>
+              </TouchableOpacity>
+            </View>
+            {promoDiscount > 0 && (
+              <View style={styles.discountApplied}>
+                <Ionicons name="checkmark-circle" size={16} color="#4CAF50" />
+                <Text style={styles.discountText}>
+                  Réduction de {promoDiscount.toLocaleString()} FCFA appliquée
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Carbon Offset */}
+          <View style={styles.formCard}>
+            <TouchableOpacity 
+              style={styles.carbonSection}
+              onPress={() => setCarbonOffset(!carbonOffset)}
+            >
+              <View style={styles.carbonLeft}>
+                <Ionicons name="leaf" size={24} color="#4CAF50" />
+                <View style={styles.carbonInfo}>
+                  <Text style={styles.carbonTitle}>Compensation carbone</Text>
+                  <Text style={styles.carbonDesc}>
+                    Neutralisez votre empreinte carbone (+500 FCFA)
+                  </Text>
+                </View>
+              </View>
+              <View style={[styles.checkbox, carbonOffset && styles.checkedBox]}>
+                {carbonOffset && <Ionicons name="checkmark" size={16} color="white" />}
+              </View>
+            </TouchableOpacity>
+          </View>
+
           {/* Price Summary */}
           <View style={styles.summaryCard}>
-            <Text style={styles.sectionTitle}>Résumé de la réservation</Text>
+            <Text style={styles.sectionTitle}>Résumé de la commande</Text>
             
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Prix par place</Text>
-              <Text style={styles.summaryValue}>{route.price.toLocaleString()} FCFA</Text>
+              <Text style={styles.summaryLabel}>Billet × {numberOfSeats}</Text>
+              <Text style={styles.summaryValue}>{basePrice.toLocaleString()} FCFA</Text>
             </View>
             
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Nombre de places</Text>
-              <Text style={styles.summaryValue}>{numberOfSeats}</Text>
-            </View>
+            {baggagePrice > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Bagages supplémentaires</Text>
+                <Text style={styles.summaryValue}>{baggagePrice.toLocaleString()} FCFA</Text>
+              </View>
+            )}
+
+            {carbonOffset && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Compensation carbone</Text>
+                <Text style={styles.summaryValue}>{carbonOffsetPrice.toLocaleString()} FCFA</Text>
+              </View>
+            )}
+
+            {promoDiscount > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={[styles.summaryLabel, styles.discountLabel]}>
+                  Réduction ({promoCode})
+                </Text>
+                <Text style={[styles.summaryValue, styles.discountValue]}>
+                  -{promoDiscount.toLocaleString()} FCFA
+                </Text>
+              </View>
+            )}
             
             <View style={styles.divider} />
             
@@ -252,7 +505,8 @@ export default function BookingScreen() {
           <View style={styles.paymentInfo}>
             <Ionicons name="information-circle-outline" size={20} color="#666" />
             <Text style={styles.paymentText}>
-              Le paiement se fera à bord du bus ou au guichet de la compagnie
+              Le paiement se fera à bord du bus ou au guichet de la compagnie. 
+              Votre billet sera valide immédiatement après confirmation.
             </Text>
           </View>
         </ScrollView>
