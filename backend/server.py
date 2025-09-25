@@ -16,28 +16,9 @@ from bson import ObjectId
 import qrcode
 import io
 import base64
-from fastapi.encoders import jsonable_encoder
-
-# Custom function to handle ObjectId serialization
-def serialize_doc(doc):
-    """Convert MongoDB document to JSON serializable format"""
-    if doc is None:
-        return None
-    if isinstance(doc, list):
-        return [serialize_doc(item) for item in doc]
-    if isinstance(doc, dict):
-        result = {}
-        for key, value in doc.items():
-            if isinstance(value, ObjectId):
-                result[key] = str(value)
-            elif isinstance(value, dict):
-                result[key] = serialize_doc(value)
-            elif isinstance(value, list):
-                result[key] = serialize_doc(value)
-            else:
-                result[key] = value
-        return result
-    return doc
+import random
+import string
+from enum import Enum
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -58,7 +39,44 @@ JWT_SECRET = "your-secret-key-here-change-in-production"
 JWT_ALGORITHM = "HS256"
 security = HTTPBearer()
 
-# Pydantic Models
+# User Types
+class UserType(str, Enum):
+    CLIENT = "client"
+    AGENCY = "agency"
+    INDIVIDUAL_TRANSPORTER = "individual_transporter"
+    OCCASIONAL_TRANSPORTER = "occasional_transporter"
+
+class AccountStatus(str, Enum):
+    PENDING_VERIFICATION = "pending_verification"
+    PENDING_APPROVAL = "pending_approval"
+    ACTIVE = "active"
+    REJECTED = "rejected"
+    SUSPENDED = "suspended"
+
+# Extended Pydantic Models
+class UserCreateExtended(BaseModel):
+    user_type: UserType
+    full_name: str
+    phone_number: str
+    email: Optional[str] = None
+    password: str
+    verification_method: str  # "sms" or "email"
+    
+    # For transporters
+    company_name: Optional[str] = None
+    transport_license: Optional[str] = None  # Base64 image
+    driving_license: Optional[str] = None    # Base64 image
+    vehicle_photos: List[str] = []          # List of base64 images
+    vehicle_details: Optional[str] = None
+
+class VerificationCode(BaseModel):
+    user_id: str
+    verification_code: str
+
+class ResendCode(BaseModel):
+    user_id: str
+    method: str
+
 class UserCreate(BaseModel):
     phone_number: str
     full_name: str
@@ -72,6 +90,8 @@ class User(BaseModel):
     id: str
     phone_number: str
     full_name: str
+    user_type: str = "client"
+    account_status: str = "active"
     created_at: datetime = Field(default_factory=datetime.utcnow)
     
 class TransportCompany(BaseModel):
@@ -131,6 +151,27 @@ class PaymentCreate(BaseModel):
     phone_number: Optional[str] = None
     amount: float
 
+# Custom function to handle ObjectId serialization
+def serialize_doc(doc):
+    """Convert MongoDB document to JSON serializable format"""
+    if doc is None:
+        return None
+    if isinstance(doc, list):
+        return [serialize_doc(item) for item in doc]
+    if isinstance(doc, dict):
+        result = {}
+        for key, value in doc.items():
+            if isinstance(value, ObjectId):
+                result[key] = str(value)
+            elif isinstance(value, dict):
+                result[key] = serialize_doc(value)
+            elif isinstance(value, list):
+                result[key] = serialize_doc(value)
+            else:
+                result[key] = value
+        return result
+    return doc
+
 # Helper Functions
 def create_access_token(data: dict):
     to_encode = data.copy()
@@ -163,7 +204,150 @@ def generate_qr_code(data: str) -> str:
     img_str = base64.b64encode(buffer.getvalue()).decode()
     return f"data:image/png;base64,{img_str}"
 
-# Authentication Routes
+def generate_verification_code() -> str:
+    return ''.join(random.choices(string.digits, k=6))
+
+async def send_sms_code(phone_number: str, code: str) -> bool:
+    """Simulate SMS sending - replace with real SMS service"""
+    print(f"SMS to {phone_number}: Votre code BusConnect: {code}")
+    return True
+
+async def send_email_code(email: str, code: str) -> bool:
+    """Simulate email sending - replace with real email service"""  
+    print(f"Email to {email}: Votre code de vérification BusConnect: {code}")
+    return True
+
+# Enhanced Authentication Routes
+@api_router.post("/auth/register-extended")
+async def register_user_extended(user_data: UserCreateExtended):
+    # Check if user exists
+    existing_user = await db.users.find_one({"phone_number": user_data.phone_number})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Numéro de téléphone déjà utilisé")
+    
+    # Create user
+    user_id = str(uuid.uuid4())
+    hashed_password = hash_password(user_data.password)
+    verification_code = generate_verification_code()
+    
+    # Determine account status and requirements
+    account_status = AccountStatus.ACTIVE
+    requires_verification = False
+    requires_admin_approval = False
+    
+    if user_data.user_type == UserType.CLIENT:
+        # Clients need verification by SMS/email
+        account_status = AccountStatus.PENDING_VERIFICATION
+        requires_verification = True
+    else:
+        # Transporters need admin approval
+        account_status = AccountStatus.PENDING_APPROVAL  
+        requires_admin_approval = True
+    
+    user_doc = {
+        "id": user_id,
+        "user_type": user_data.user_type,
+        "phone_number": user_data.phone_number,
+        "email": user_data.email,
+        "full_name": user_data.full_name,
+        "password": hashed_password,
+        "account_status": account_status,
+        "verification_code": verification_code,
+        "verification_method": user_data.verification_method,
+        "created_at": datetime.utcnow(),
+        
+        # Transporter specific fields
+        "company_name": user_data.company_name,
+        "transport_license": user_data.transport_license,
+        "driving_license": user_data.driving_license,
+        "vehicle_photos": user_data.vehicle_photos,
+        "vehicle_details": user_data.vehicle_details,
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    # Send verification code for clients
+    if requires_verification:
+        if user_data.verification_method == "sms":
+            await send_sms_code(user_data.phone_number, verification_code)
+        else:
+            await send_email_code(user_data.email, verification_code)
+    
+    response_data = {
+        "user_id": user_id,
+        "requires_verification": requires_verification,
+        "requires_admin_approval": requires_admin_approval,
+    }
+    
+    # If no verification needed, return token directly
+    if not requires_verification and not requires_admin_approval:
+        access_token = create_access_token({"sub": user_id})
+        response_data.update({
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": {
+                "id": user_id,
+                "phone_number": user_data.phone_number,
+                "full_name": user_data.full_name,
+                "user_type": user_data.user_type,
+                "account_status": account_status
+            }
+        })
+    
+    return response_data
+
+@api_router.post("/auth/verify-code")
+async def verify_code(verification_data: VerificationCode):
+    user = await db.users.find_one({"id": verification_data.user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+    
+    if user["verification_code"] != verification_data.verification_code:
+        raise HTTPException(status_code=400, detail="Code de vérification invalide")
+    
+    # Update user status to active
+    await db.users.update_one(
+        {"id": verification_data.user_id},
+        {"$set": {"account_status": AccountStatus.ACTIVE}, "$unset": {"verification_code": ""}}
+    )
+    
+    # Create access token
+    access_token = create_access_token({"sub": verification_data.user_id})
+    
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user["id"],
+            "phone_number": user["phone_number"],
+            "full_name": user["full_name"],
+            "user_type": user["user_type"],
+            "account_status": AccountStatus.ACTIVE
+        }
+    }
+
+@api_router.post("/auth/resend-code")
+async def resend_verification_code(resend_data: ResendCode):
+    user = await db.users.find_one({"id": resend_data.user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
+    
+    # Generate new code
+    new_code = generate_verification_code()
+    await db.users.update_one(
+        {"id": resend_data.user_id},
+        {"$set": {"verification_code": new_code}}
+    )
+    
+    # Send code
+    if resend_data.method == "sms":
+        await send_sms_code(user["phone_number"], new_code)
+    else:
+        await send_email_code(user["email"], new_code)
+    
+    return {"message": "Code de vérification renvoyé"}
+
+# Original Authentication Routes (for backward compatibility)
 @api_router.post("/auth/register")
 async def register_user(user_data: UserCreate):
     # Check if user exists
@@ -180,6 +364,8 @@ async def register_user(user_data: UserCreate):
         "phone_number": user_data.phone_number,
         "full_name": user_data.full_name,
         "password": hashed_password,
+        "user_type": "client",
+        "account_status": "active",
         "created_at": datetime.utcnow()
     }
     
@@ -210,6 +396,17 @@ async def login_user(user_data: UserLogin):
     if user["password"] != hashed_password:
         raise HTTPException(status_code=400, detail="Mot de passe incorrect")
     
+    # Check account status
+    account_status = user.get("account_status", "active")
+    if account_status == "pending_verification":
+        raise HTTPException(status_code=400, detail="Compte en attente de vérification")
+    elif account_status == "pending_approval":
+        raise HTTPException(status_code=400, detail="Compte en attente d'approbation")
+    elif account_status == "rejected":
+        raise HTTPException(status_code=400, detail="Compte rejeté")
+    elif account_status == "suspended":
+        raise HTTPException(status_code=400, detail="Compte suspendu")
+    
     # Create access token
     access_token = create_access_token({"sub": user["id"]})
     
@@ -219,9 +416,57 @@ async def login_user(user_data: UserLogin):
         "user": {
             "id": user["id"],
             "phone_number": user["phone_number"],
-            "full_name": user["full_name"]
+            "full_name": user["full_name"],
+            "user_type": user.get("user_type", "client"),
+            "account_status": account_status
         }
     }
+
+# Admin Routes for managing transporter applications
+@api_router.get("/admin/pending-approvals")
+async def get_pending_approvals():
+    """Get all users pending approval"""
+    pending_users = await db.users.find({
+        "account_status": AccountStatus.PENDING_APPROVAL
+    }).to_list(100)
+    
+    formatted_users = []
+    for user in pending_users:
+        user.pop("_id", None)
+        user.pop("password", None)  # Don't send passwords
+        formatted_users.append(serialize_doc(user))
+    
+    return formatted_users
+
+@api_router.post("/admin/approve-user/{user_id}")
+async def approve_user(user_id: str):
+    """Approve a transporter application"""
+    result = await db.users.update_one(
+        {"id": user_id, "account_status": AccountStatus.PENDING_APPROVAL},
+        {"$set": {"account_status": AccountStatus.ACTIVE, "approved_at": datetime.utcnow()}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé ou déjà traité")
+    
+    return {"message": "Utilisateur approuvé avec succès"}
+
+@api_router.post("/admin/reject-user/{user_id}")
+async def reject_user(user_id: str, reason: str = "Documents insuffisants"):
+    """Reject a transporter application"""
+    result = await db.users.update_one(
+        {"id": user_id, "account_status": AccountStatus.PENDING_APPROVAL},
+        {"$set": {
+            "account_status": AccountStatus.REJECTED,
+            "rejection_reason": reason,
+            "rejected_at": datetime.utcnow()
+        }}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé ou déjà traité")
+    
+    return {"message": "Utilisateur rejeté"}
 
 # Routes Management
 @api_router.get("/routes/search")
