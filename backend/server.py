@@ -16,6 +16,10 @@ from bson import ObjectId
 import qrcode
 import io
 import base64
+import pydantic
+
+# Add encoder for ObjectId to fix serialization issues
+pydantic.json.ENCODERS_BY_TYPE[ObjectId] = str
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
