@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { getDistanceBetweenCities } from '../data/cameroonCities';
+import MapComponent from '../components/MapComponent';
 
 interface Route {
   id: string;
@@ -29,6 +31,8 @@ export default function ResultsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [routes, setRoutes] = useState<Route[]>([]);
+  const [showMap, setShowMap] = useState(false);
+  const [distance, setDistance] = useState<number | null>(null);
 
   useEffect(() => {
     if (params.routes) {
@@ -40,7 +44,16 @@ export default function ResultsScreen() {
         Alert.alert('Erreur', 'Impossible de charger les résultats');
       }
     }
-  }, [params.routes]);
+
+    // Calculate distance between cities
+    if (params.origin && params.destination) {
+      const calculatedDistance = getDistanceBetweenCities(
+        params.origin as string, 
+        params.destination as string
+      );
+      setDistance(calculatedDistance);
+    }
+  }, [params.routes, params.origin, params.destination]);
 
   const handleBooking = (route: Route) => {
     router.push({
@@ -93,10 +106,41 @@ export default function ResultsScreen() {
           <Text style={styles.headerTitle}>
             {params.origin} → {params.destination}
           </Text>
-          <Text style={styles.headerSubtitle}>
-            {routes.length} trajet{routes.length > 1 ? 's' : ''} trouvé{routes.length > 1 ? 's' : ''}
-          </Text>
+          <View style={styles.headerInfo}>
+            <Text style={styles.headerSubtitle}>
+              {routes.length} trajet{routes.length > 1 ? 's' : ''} trouvé{routes.length > 1 ? 's' : ''}
+            </Text>
+            {distance && (
+              <View style={styles.distanceContainer}>
+                <Ionicons name="navigate-outline" size={14} color="#E6F3FF" />
+                <Text style={styles.distanceText}>~{distance} km</Text>
+              </View>
+            )}
+          </View>
         </View>
+
+        {/* Map Toggle */}
+        <TouchableOpacity 
+          style={styles.mapToggle}
+          onPress={() => setShowMap(!showMap)}
+        >
+          <Ionicons name={showMap ? "map" : "map-outline"} size={20} color="#2E86AB" />
+          <Text style={styles.mapToggleText}>
+            {showMap ? 'Masquer la carte' : 'Voir sur la carte'}
+          </Text>
+        </TouchableOpacity>
+
+        {/* Map */}
+        {showMap && (
+          <View style={styles.mapContainer}>
+            <MapComponent 
+              origin={params.origin as string}
+              destination={params.destination as string}
+              showRoute={true}
+              height={250}
+            />
+          </View>
+        )}
 
         {/* Results */}
         <View style={styles.resultsContainer}>
@@ -107,8 +151,16 @@ export default function ResultsScreen() {
                 <View style={styles.companyInfo}>
                   <Text style={styles.companyName}>{route.company_name}</Text>
                   <View style={styles.busTypeContainer}>
-                    <Ionicons name="bus-outline" size={16} color="#666" />
-                    <Text style={styles.busType}>{route.bus_type}</Text>
+                    <Ionicons 
+                      name={route.bus_type === "VIP" ? "star" : route.bus_type === "Couchettes" ? "bed" : "bus-outline"} 
+                      size={16} 
+                      color={route.bus_type === "VIP" ? "#FFD700" : route.bus_type === "Couchettes" ? "#9C27B0" : "#666"} 
+                    />
+                    <Text style={[styles.busType, {
+                      color: route.bus_type === "VIP" ? "#FFD700" : route.bus_type === "Couchettes" ? "#9C27B0" : "#666"
+                    }]}>
+                      {route.bus_type}
+                    </Text>
                   </View>
                 </View>
                 <View style={styles.priceContainer}>
@@ -148,10 +200,15 @@ export default function ResultsScreen() {
                 </View>
                 
                 {route.amenities.length > 0 && (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.amenitiesScroll}>
                     <View style={styles.amenitiesContainer}>
                       {route.amenities.map((amenity, index) => (
                         <View key={index} style={styles.amenityTag}>
+                          <Ionicons 
+                            name={getAmenityIcon(amenity)} 
+                            size={12} 
+                            color="#2E86AB" 
+                          />
                           <Text style={styles.amenityText}>{amenity}</Text>
                         </View>
                       ))}
@@ -191,6 +248,25 @@ export default function ResultsScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+// Helper function to get amenity icons
+function getAmenityIcon(amenity: string): any {
+  switch (amenity.toLowerCase()) {
+    case 'climatisation':
+      return 'snow-outline';
+    case 'wifi':
+      return 'wifi-outline';
+    case 'toilettes':
+      return 'medical-outline';
+    case 'collation':
+    case 'repas':
+      return 'restaurant-outline';
+    case 'couchettes':
+      return 'bed-outline';
+    default:
+      return 'checkmark-circle-outline';
+  }
 }
 
 const styles = StyleSheet.create({
