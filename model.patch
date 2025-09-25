@@ -1,73 +1,138 @@
 diff --git a/frontend/app/(tabs)/search.tsx b/frontend/app/(tabs)/search.tsx
-index 39d0264..a7fb25f 100644
+index a7fb25f..f22d48c 100644
 --- a/frontend/app/(tabs)/search.tsx
 +++ b/frontend/app/(tabs)/search.tsx
-@@ -14,7 +14,6 @@ import { useRouter } from 'expo-router';
- import axios from 'axios';
- import Constants from 'expo-constants';
- import { CITY_NAMES, CITIES_BY_REGION, getDistanceBetweenCities } from '../../data/cameroonCities';
--import MapComponent from '../../components/MapComponent';
+@@ -230,7 +230,7 @@ export default function SearchScreen() {
+         </View>
  
- const API_URL = Constants.expoConfig?.extra?.apiUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
+         {/* Map */}
+-        {showMap && origin && destination && (
++        {showMap && origin && destination && distance && (
+           <View style={styles.mapContainer}>
+             <View style={styles.mapHeader}>
+               <Text style={styles.mapTitle}>Aperçu du trajet</Text>
+@@ -238,12 +238,15 @@ export default function SearchScreen() {
+                 <Ionicons name="close-circle-outline" size={24} color="#666" />
+               </TouchableOpacity>
+             </View>
+-            <MapComponent 
+-              origin={origin}
+-              destination={destination}
+-              showRoute={true}
+-              height={200}
+-            />
++            <View style={styles.mapPlaceholder}>
++              <Ionicons name="map-outline" size={40} color="#2E86AB" />
++              <Text style={styles.mapPlaceholderText}>
++                {origin} → {destination}
++              </Text>
++              <Text style={styles.mapDistanceText}>
++                Distance: ~{distance} km
++              </Text>
++            </View>
+           </View>
+         )}
  
+@@ -521,4 +524,23 @@ const styles = StyleSheet.create({
+     color: '#666',
+     marginTop: 4,
+   },
++  mapPlaceholder: {
++    alignItems: 'center',
++    justifyContent: 'center',
++    padding: 32,
++    backgroundColor: '#f8f9fa',
++  },
++  mapPlaceholderText: {
++    fontSize: 16,
++    fontWeight: '600',
++    color: '#2E86AB',
++    marginTop: 12,
++    textAlign: 'center',
++  },
++  mapDistanceText: {
++    fontSize: 14,
++    color: '#666',
++    marginTop: 8,
++    textAlign: 'center',
++  },
+ });
+\ No newline at end of file
 diff --git a/model.patch b/model.patch
-index 81cdf4d..e69de29 100644
+index 25aa47a..e69de29 100644
 --- a/model.patch
 +++ b/model.patch
-@@ -1,56 +0,0 @@
--diff --git a/backend/server.py b/backend/server.py
--index b41f447..6d20731 100644
----- a/backend/server.py
--+++ b/backend/server.py
--@@ -16,6 +16,28 @@ from bson import ObjectId
-- import qrcode
-- import io
-- import base64
--+from fastapi.encoders import jsonable_encoder
--+
--+# Custom function to handle ObjectId serialization
--+def serialize_doc(doc):
--+    """Convert MongoDB document to JSON serializable format"""
--+    if doc is None:
--+        return None
--+    if isinstance(doc, list):
--+        return [serialize_doc(item) for item in doc]
--+    if isinstance(doc, dict):
--+        result = {}
--+        for key, value in doc.items():
--+            if isinstance(value, ObjectId):
--+                result[key] = str(value)
--+            elif isinstance(value, dict):
--+                result[key] = serialize_doc(value)
--+            elif isinstance(value, list):
--+                result[key] = serialize_doc(value)
--+            else:
--+                result[key] = value
--+        return result
--+    return doc
+@@ -1,73 +0,0 @@
+-diff --git a/frontend/app/(tabs)/search.tsx b/frontend/app/(tabs)/search.tsx
+-index 39d0264..a7fb25f 100644
+---- a/frontend/app/(tabs)/search.tsx
+-+++ b/frontend/app/(tabs)/search.tsx
+-@@ -14,7 +14,6 @@ import { useRouter } from 'expo-router';
+- import axios from 'axios';
+- import Constants from 'expo-constants';
+- import { CITY_NAMES, CITIES_BY_REGION, getDistanceBetweenCities } from '../../data/cameroonCities';
+--import MapComponent from '../../components/MapComponent';
 - 
-- ROOT_DIR = Path(__file__).parent
-- load_dotenv(ROOT_DIR / '.env')
--@@ -255,8 +277,9 @@ async def create_route(route_data: RouteCreate):
--     }
--     
--     await db.routes.insert_one(route_doc)
---    route_doc["id"] = route_id
---    return route_doc
--+    # Remove _id field and return serialized document
--+    route_doc.pop("_id", None)
--+    return serialize_doc(route_doc)
+- const API_URL = Constants.expoConfig?.extra?.apiUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
 - 
-- # Booking Management
-- @api_router.post("/bookings")
--@@ -358,7 +381,9 @@ async def create_company(name: str, phone: str, email: str):
--     }
--     
--     await db.companies.insert_one(company_doc)
---    return company_doc
--+    # Remove _id field and return serialized document
--+    company_doc.pop("_id", None)
--+    return serialize_doc(company_doc)
-- 
-- # Initialize sample data
-- @api_router.post("/init-data")
+-diff --git a/model.patch b/model.patch
+-index 81cdf4d..e69de29 100644
+---- a/model.patch
+-+++ b/model.patch
+-@@ -1,56 +0,0 @@
+--diff --git a/backend/server.py b/backend/server.py
+--index b41f447..6d20731 100644
+----- a/backend/server.py
+--+++ b/backend/server.py
+--@@ -16,6 +16,28 @@ from bson import ObjectId
+-- import qrcode
+-- import io
+-- import base64
+--+from fastapi.encoders import jsonable_encoder
+--+
+--+# Custom function to handle ObjectId serialization
+--+def serialize_doc(doc):
+--+    """Convert MongoDB document to JSON serializable format"""
+--+    if doc is None:
+--+        return None
+--+    if isinstance(doc, list):
+--+        return [serialize_doc(item) for item in doc]
+--+    if isinstance(doc, dict):
+--+        result = {}
+--+        for key, value in doc.items():
+--+            if isinstance(value, ObjectId):
+--+                result[key] = str(value)
+--+            elif isinstance(value, dict):
+--+                result[key] = serialize_doc(value)
+--+            elif isinstance(value, list):
+--+                result[key] = serialize_doc(value)
+--+            else:
+--+                result[key] = value
+--+        return result
+--+    return doc
+-- 
+-- ROOT_DIR = Path(__file__).parent
+-- load_dotenv(ROOT_DIR / '.env')
+--@@ -255,8 +277,9 @@ async def create_route(route_data: RouteCreate):
+--     }
+--     
+--     await db.routes.insert_one(route_doc)
+---    route_doc["id"] = route_id
+---    return route_doc
+--+    # Remove _id field and return serialized document
+--+    route_doc.pop("_id", None)
+--+    return serialize_doc(route_doc)
+-- 
+-- # Booking Management
+-- @api_router.post("/bookings")
+--@@ -358,7 +381,9 @@ async def create_company(name: str, phone: str, email: str):
+--     }
+--     
+--     await db.companies.insert_one(company_doc)
+---    return company_doc
+--+    # Remove _id field and return serialized document
+--+    company_doc.pop("_id", None)
+--+    return serialize_doc(company_doc)
+-- 
+-- # Initialize sample data
+-- @api_router.post("/init-data")
