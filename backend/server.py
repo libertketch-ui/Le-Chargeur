@@ -284,8 +284,14 @@ async def create_route(route_data: RouteCreate):
 # Booking Management
 @api_router.post("/bookings")
 async def create_booking(booking_data: BookingCreate, user_id: str = Depends(verify_token)):
-    # Get route details
+    # Get route details - try both id field and _id field for compatibility
     route = await db.routes.find_one({"id": booking_data.route_id})
+    if not route:
+        # Try searching by _id if ObjectId format
+        try:
+            route = await db.routes.find_one({"_id": ObjectId(booking_data.route_id)})
+        except:
+            pass
     if not route:
         raise HTTPException(status_code=404, detail="Trajet non trouvé")
     
