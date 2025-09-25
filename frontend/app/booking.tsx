@@ -580,13 +580,20 @@ const styles = StyleSheet.create({
   routeArrow: {
     marginHorizontal: 16,
   },
-  routePrice: {
-    alignItems: 'center',
+  routeAmenities: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
-  priceText: {
-    fontSize: 16,
-    color: '#2E86AB',
-    fontWeight: '600',
+  amenityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 12,
+    marginBottom: 4,
+  },
+  amenityText: {
+    fontSize: 12,
+    color: '#666',
+    marginLeft: 4,
   },
   formCard: {
     backgroundColor: 'white',
@@ -655,6 +662,132 @@ const styles = StyleSheet.create({
     minWidth: 30,
     textAlign: 'center',
   },
+  baggageNote: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 16,
+    backgroundColor: '#e8f4fd',
+    padding: 12,
+    borderRadius: 8,
+  },
+  baggageItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 12,
+    marginBottom: 8,
+    backgroundColor: '#f9f9f9',
+  },
+  selectedBaggage: {
+    borderColor: '#2E86AB',
+    backgroundColor: '#f0f8ff',
+  },
+  includedBaggage: {
+    backgroundColor: '#f0fff0',
+    borderColor: '#4CAF50',
+  },
+  baggageLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  baggageInfo: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  baggageName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+  },
+  baggageDesc: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
+  },
+  baggageDetails: {
+    fontSize: 11,
+    color: '#999',
+    marginTop: 2,
+  },
+  baggageRight: {
+    alignItems: 'center',
+  },
+  baggagePrice: {
+    fontSize: 12,
+    color: '#2E86AB',
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderWidth: 2,
+    borderColor: '#ddd',
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkedBox: {
+    backgroundColor: '#2E86AB',
+    borderColor: '#2E86AB',
+  },
+  promoSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  applyButton: {
+    backgroundColor: '#2E86AB',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    marginLeft: 8,
+  },
+  applyButtonText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  discountApplied: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#d4edda',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  discountText: {
+    color: '#155724',
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  carbonSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  carbonLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  carbonInfo: {
+    marginLeft: 12,
+  },
+  carbonTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+  },
+  carbonDesc: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
+  },
   summaryCard: {
     backgroundColor: 'white',
     marginHorizontal: 16,
@@ -681,6 +814,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333',
     fontWeight: '500',
+  },
+  discountLabel: {
+    color: '#4CAF50',
+  },
+  discountValue: {
+    color: '#4CAF50',
   },
   divider: {
     height: 1,
@@ -718,7 +857,7 @@ const styles = StyleSheet.create({
   },
   paymentInfo: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     backgroundColor: '#fff3cd',
     marginHorizontal: 16,
     padding: 12,
@@ -729,5 +868,6 @@ const styles = StyleSheet.create({
     color: '#856404',
     marginLeft: 8,
     flex: 1,
+    lineHeight: 18,
   },
 });
