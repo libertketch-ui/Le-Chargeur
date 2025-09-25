@@ -11,6 +11,12 @@ export default function TabLayout() {
           backgroundColor: 'white',
           borderTopWidth: 1,
           borderTopColor: '#eee',
+          paddingBottom: 5,
+          height: 65,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          marginTop: 2,
         },
       }}
     >
@@ -24,11 +30,29 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="track"
+        options={{
+          title: 'Suivi Live',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="locate-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="bookings"
         options={{
           title: 'Mes Billets',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="ticket-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="offers"
+        options={{
+          title: 'Offres',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="pricetag-outline" size={size} color={color} />
           ),
         }}
       />
