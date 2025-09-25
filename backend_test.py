@@ -152,7 +152,8 @@ class BusConnectAPITester:
     def test_create_company(self):
         """Test POST /api/companies"""
         try:
-            company_data = {
+            # API expects query parameters, not JSON body
+            params = {
                 "name": "Test Transport Company",
                 "phone": "677999999",
                 "email": "test@transport.cm"
@@ -161,7 +162,7 @@ class BusConnectAPITester:
             response = requests.post(
                 f"{self.base_url}/companies",
                 headers=self.headers,
-                params=company_data  # API expects query parameters
+                params=params
             )
             
             if response.status_code == 200:
