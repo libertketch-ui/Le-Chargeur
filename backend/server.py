@@ -526,7 +526,36 @@ async def create_route(route_data: RouteCreate):
     route_doc.pop("_id", None)
     return serialize_doc(route_doc)
 
-# Booking Management
+# Live Tracking Routes
+@api_router.get("/track/{booking_reference}")
+async def track_live_booking(booking_reference: str):
+    # Get booking details
+    booking = await db.bookings.find_one({"booking_reference": booking_reference})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Réservation non trouvée")
+    
+    # Simulate live tracking data (replace with real GPS/tracking service)
+    import random
+    
+    # Random status for simulation
+    statuses = ['on_time', 'delayed', 'boarding', 'departed', 'arrived']
+    current_status = random.choice(statuses)
+    
+    # Mock tracking data
+    tracking_data = {
+        "booking_reference": booking_reference,
+        "route_details": booking.get("route_details", {}),
+        "live_status": current_status,
+        "current_location": "En route vers " + booking["route_details"]["destination"] if current_status == "departed" else None,
+        "estimated_arrival": booking["route_details"]["departure_time"] if current_status == "on_time" else None,
+        "delay_minutes": random.randint(5, 30) if current_status == "delayed" else None,
+        "next_stops": ["Arrêt Central", "Gare Routière"] if current_status in ["departed", "boarding"] else [],
+        "distance_remaining": random.randint(50, 200) if current_status == "departed" else None,
+    }
+    
+    return tracking_data
+
+# Enhanced booking endpoint to include tracking setup
 @api_router.post("/bookings")
 async def create_booking(booking_data: BookingCreate, user_id: str = Depends(verify_token)):
     # Get route details - try both id field and _id field for compatibility
@@ -570,7 +599,11 @@ async def create_booking(booking_data: BookingCreate, user_id: str = Depends(ver
             "destination": route["destination"],
             "departure_time": route["departure_time"],
             "company_name": route["company_name"]
-        }
+        },
+        # Enhanced tracking fields
+        "live_tracking_enabled": True,
+        "tracking_status": "pending",
+        "last_updated": datetime.utcnow()
     }
     
     await db.bookings.insert_one(booking_doc)
