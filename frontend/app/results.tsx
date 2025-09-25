@@ -132,12 +132,17 @@ export default function ResultsScreen() {
         {/* Map */}
         {showMap && (
           <View style={styles.mapContainer}>
-            <MapComponent 
-              origin={params.origin as string}
-              destination={params.destination as string}
-              showRoute={true}
-              height={250}
-            />
+            <View style={styles.mapPlaceholder}>
+              <Ionicons name="map-outline" size={40} color="#2E86AB" />
+              <Text style={styles.mapPlaceholderText}>
+                {params.origin} → {params.destination}
+              </Text>
+              {distance && (
+                <Text style={styles.mapDistanceText}>
+                  Distance: ~{distance} km
+                </Text>
+              )}
+            </View>
           </View>
         )}
 
