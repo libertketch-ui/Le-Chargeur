@@ -288,10 +288,55 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: 'white',
   },
+  headerInfo: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
   headerSubtitle: {
     fontSize: 14,
     color: '#E6F3FF',
+  },
+  distanceContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 4,
+  },
+  distanceText: {
+    fontSize: 12,
+    color: '#E6F3FF',
+    marginLeft: 4,
+  },
+  mapToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'white',
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  mapToggleText: {
+    color: '#2E86AB',
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 8,
+  },
+  mapContainer: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   resultsContainer: {
     paddingHorizontal: 16,
@@ -329,8 +374,8 @@ const styles = StyleSheet.create({
   },
   busType: {
     fontSize: 14,
-    color: '#666',
     marginLeft: 4,
+    fontWeight: '500',
   },
   priceContainer: {
     alignItems: 'flex-end',
@@ -396,11 +441,15 @@ const styles = StyleSheet.create({
     color: '#666',
     marginLeft: 4,
   },
-  amenitiesContainer: {
-    flexDirection: 'row',
+  amenitiesScroll: {
     marginTop: 4,
   },
+  amenitiesContainer: {
+    flexDirection: 'row',
+  },
   amenityTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#E8F4FD',
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -411,6 +460,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#2E86AB',
     fontWeight: '500',
+    marginLeft: 4,
   },
   bookButton: {
     backgroundColor: '#2E86AB',
