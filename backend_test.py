@@ -281,9 +281,28 @@ class BusConnectAPITester:
             self.log_test("Create Booking", False, "No authentication token available")
             return False
             
+        # Use the first available route from Yaoundé to Douala
         if not self.route_id:
-            self.log_test("Create Booking", False, "No route_id available")
-            return False
+            # Get a specific route ID that we know exists
+            try:
+                response = requests.get(f"{self.base_url}/routes", headers=self.headers)
+                if response.status_code == 200:
+                    routes = response.json()
+                    # Find a route with available seats
+                    for route in routes:
+                        if route["available_seats"] > 0:
+                            self.route_id = route["id"]
+                            break
+                    
+                    if not self.route_id:
+                        self.log_test("Create Booking", False, "No routes with available seats found")
+                        return False
+                else:
+                    self.log_test("Create Booking", False, "Could not fetch routes")
+                    return False
+            except Exception as e:
+                self.log_test("Create Booking", False, f"Error fetching routes: {str(e)}")
+                return False
             
         try:
             booking_data = {
